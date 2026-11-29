@@ -1,0 +1,166 @@
+:root{
+  --bg:#fff;
+  --ink:#1a1a1a;
+  --soft:#333;
+  --muted:#555;
+  --link:#1a56db;
+  --line:#ccc;
+  --sel-bg:#444;
+  --sel-ink:#fff;
+  --code-bg:#f6f6f6;
+}
+[data-theme="dark"]{
+  --bg:#0e0e11;
+  --ink:#e8e6e1;
+  --soft:#c9c4ba;
+  --muted:#9d978b;
+  --link:#8aa6ff;
+  --line:#2e2e34;
+  --sel-bg:#e8e6e1;
+  --sel-ink:#0e0e11;
+  --code-bg:#17171c;
+}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  overflow-x:hidden;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Inter', sans-serif;
+  font-weight:400;
+  font-size:18px;
+  line-height:1.6;
+  letter-spacing:0.01em;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+  transition:background-color .25s ease, color .25s ease;
+}
+
+/* landing */
+.landing{
+  text-align:left;
+  padding:40px 16px 20px;
+  max-width:650px;
+  margin:0 auto;
+  min-height:100vh;
+  min-height:100dvh;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.landing h1{font-family:'Inter', sans-serif; font-weight:700; letter-spacing:0.04em; font-size:26px; margin:0 0 4px}
+.landing .handle{font-size:13px; font-weight:500; letter-spacing:0.14em; color:var(--muted); margin:0 0 8px}
+.landing .intro{font-size:16px}
+.landing .tagline{color:var(--muted); font-size:15px; font-weight:400; letter-spacing:0.02em; margin:0 0 18px}
+.landing .about-line{max-width:480px; margin:0 0 16px}
+.landing .eyebrow{font-size:14px; color:var(--muted); margin:14px 0 0}
+.landing .motto{font-style:italic; color:var(--soft); max-width:440px; margin:0 0 18px}
+.landing-nav{margin:10px 0 0}
+.landing-nav a{margin:0 6px 0 0}
+nav{
+  font-size:14px;
+  display:flex; gap:18px; flex-wrap:wrap;
+}
+nav a{text-decoration:none}
+.scroll-hint{display:none}
+
+/* content */
+main{max-width:650px; margin:0 auto; padding:10px 16px 50px}
+.contact{font-size:16px}
+.contact h1{font-size:20px}
+.about{font-size:16px}
+.post{font-size:16px}
+.post h2{margin-top:28px}
+.post h3{margin-top:22px}
+.post-card + .post-card{margin-top:32px; padding-top:24px; border-top:1px solid var(--line)}
+.post .post-title{margin-top:0; font-size:20px}
+.post-body{margin-top:12px}
+.post-body summary{
+  display:inline-block; list-style:none; cursor:pointer;
+  font-size:14px; font-weight:600; color:var(--link); padding:2px 0;
+}
+.post-body summary::-webkit-details-marker{display:none}
+.post-body summary:hover{text-decoration:underline}
+.post-body summary:focus-visible{outline:2px solid var(--link); outline-offset:3px}
+.post-body[open] summary{display:none}
+h1,h2,h3{font-weight:700; margin:0 0 8px; line-height:1.25; letter-spacing:-0.01em}
+h1{font-size:22px}
+h2{font-size:18px; margin:0 0 8px}
+h3{font-size:16px; margin:18px 0 4px}
+p{margin:0 0 12px}
+ul{margin:0 0 12px; padding-left:22px}
+ol{margin:0 0 12px; padding-left:22px}
+section{margin:0; scroll-margin-top:16px}
+.label{font-size:14px; color:var(--muted); margin:0}
+.small{font-size:14px; color:var(--soft)}
+.muted{color:var(--muted)}
+a{color:var(--link); overflow-wrap:break-word}
+b,strong{font-weight:600}
+img{max-width:100%; height:auto}
+figure{margin:0 0 16px}
+figure img{display:block}
+code,pre{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace}
+code{font-size:0.9em; background:var(--code-bg); padding:1px 4px; border-radius:3px}
+pre{background:var(--code-bg); border:1px solid var(--line); border-radius:4px; padding:12px 14px; overflow-x:auto; font-size:13px; line-height:1.55; margin:0 0 14px; -webkit-overflow-scrolling:touch}
+pre.diagram{font-family:Consolas, 'Courier New', monospace; line-height:1.15}
+pre code{background:none; padding:0; border-radius:0; font-size:inherit}
+hr{border:none; border-top:1px solid var(--line); margin:24px 0}
+.quote{margin:0 0 12px; padding-left:12px; border-left:3px solid var(--line)}
+.quote p{font-style:italic; margin:0 0 4px}
+.quote cite{font-size:13px; color:var(--muted); font-style:normal}
+footer{font-size:14px; color:var(--soft)}
+
+/* inverted text selection — follows theme */
+::selection{background:var(--sel-bg); color:var(--sel-ink); text-shadow:none}
+::-moz-selection{background:var(--sel-bg); color:var(--sel-ink); text-shadow:none}
+
+/* dark-mode toggle */
+.theme-toggle{
+  position:fixed; top:12px; right:12px; z-index:50;
+  width:32px; height:32px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--bg); color:var(--ink);
+  border:1px solid var(--line); border-radius:50%;
+  padding:0; cursor:pointer; line-height:1;
+}
+.theme-toggle svg{width:14px; height:14px; display:block}
+.theme-toggle:hover{border-color:var(--muted)}
+
+/* phones */
+@media(max-width:600px){
+  .landing{padding:32px max(14px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left))}
+  main{padding:8px max(14px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left))}
+  .theme-toggle{width:40px; height:40px; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right))}
+  .theme-toggle svg{width:16px; height:16px}
+  .landing h1{font-size:17px}
+  nav{gap:14px 18px; font-size:13px}
+  nav a{padding:4px 0}
+  h1{font-size:20px}
+  h2{font-size:17px}
+  .post .post-title{font-size:18px}
+  ul{padding-left:18px}
+  ol{padding-left:20px}
+  pre{font-size:12px}
+}
+
+/* motion */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+}
+
+/* starry night — canvas injected by JS, visible in dark mode only */
+#starfield{
+  position:fixed; inset:0; width:100%; height:100%;
+  z-index:0; pointer-events:none; display:none;
+}
+[data-theme="dark"] #starfield{display:block}
+[data-theme="dark"] main{position:relative; z-index:1}
+
+/* lenis smooth scrolling */
+html.lenis, html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto !important}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+.lenis.lenis-stopped{overflow:hidden}
+.lenis.lenis-smooth iframe{pointer-events:none}

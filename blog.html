@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>How two laptops talk to each other using only sound — Grahana</title>
+<meta name="description" content="How two laptops can send text to each other using only sound — waves, sampling, Fourier analysis, FSK modulation and error correction." />
+<link rel="icon" type="image/jpeg" href="favicon.jpg" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2" />
+</head>
+<body>
+<main class="post">
+<p><a href="index.html">Home</a></p>
+<nav>
+<a href="about.html">about</a>
+<a href="projects.html">projects</a>
+<a href="wins.html">milestones</a>
+<a href="blog.html">blog</a>
+<a href="contact.html">findme</a>
+</nav>
+<hr>
+
+<h1>Blog</h1>
+
+<article class="post-card">
+<h2 class="post-title">How two laptops talk to each other using only sound</h2>
+<p class="label">November 2026</p>
+
+<div class="label">
+<p>prerequisits :</p>
+<ul>
+<li>just be curious , i have tried to explain everything from first principle</li>
+<li>will take 15 mins of your time</li>
+</ul>
+</div>
+
+<p>assume two laptops on a table and they have no supply of internet, no ethernet, no bluetooth, nor wifi, but only a speaker and a microphone. can they still communicate?</p>
+
+<p>surprisingly yes!!</p>
+
+<details class="post-body">
+<summary>continue reading</summary>
+
+<p>The laptop doesn't need to somehow turn the characters into sound. Instead, we can encode information into properties of a sound wave, play that wave through a speaker, capture it with a microphone, and reconstruct the original data on the other side.</p>
+
+<p>this simple idea will run into a deep collection of computer science &amp; engineering: waves, sampling, Fourier analysis, modulation, signal detection, synchronization, noise and error correction.</p>
+
+<p>so let's first understand how sound looks like in motion, and how a normal speaker and microphone work with each other to establish a proper communication.</p>
+
+<p>when we talk we produce sound, but the sound is in wave form and it is analog, which means if we draw the whole sound in a waveform it will look like this:</p>
+
+<figure>
+<img src="images/analog-wave.png" alt="A sound wave shown as compressions and rarefactions travelling from a speaker to an ear, with amplitude and wavelength labelled" loading="lazy" decoding="async">
+</figure>
+
+<h2>How a Sound Travels Through a Microphone to a Speaker</h2>
+
+<p>now imagine you are speaking through a microphone and at the other end there is a speaker connected to it. when you speak, the analog sound wave hits the thin diaphragm (the thin, semi-rigid membrane often shaped like a cone, dome, or flat sheet that vibrates back and forth to push air and convert electrical signals into audible sound waves or vice versa) attached to a coil and magnet, as mentioned in the image below. here the copper spring is known as a solenoid. when the sound waves hit the diaphragm it causes the solenoid to move back and forth. that is the moment when analog energy such as sound is converted into electricity, which is also known as mic level. but the converted energy is very tiny, in millivolts, so we need preamplifiers (which boost the fragile weak audio signal to a clean line level without adding extra noise or distortion).</p>
+
+<figure>
+<img src="images/mic-speaker.jpg" alt="Cross-section of a dynamic microphone showing sound waves hitting a diaphragm attached to a coil inside a magnet" loading="lazy" decoding="async">
+</figure>
+
+<p>but wait, there is still a question. the sound waves we spoke are in waveform, which means the wavelength can be anything, right? at this point the sound waves are converted to tiny electrical volts, and it could be any measurement like <code>1.123mV</code>, <code>1.124mV</code>, or <code>1.123999mV</code> (which is still not digital here). how are these different measurements going to convert it into binary 1's and 0's?</p>
+
+<p>after the conversion the tiny electrical signal travels through copper wire (XLR or audio cable), comes to the ADC (analog to digital converter), and this is the exact moment the strong analog electricity gets sliced, rounded, and turned into digital code.</p>
+
+<p>but the process is a very short and important one: how does the ADC convert unpredictable, infinite analog voltage into digital ones?</p>
+
+<p>this technique is called pulse code modulation (PCM).</p>
+
+<h2>What Pulse Code Modulation Looks Like</h2>
+
+<p>it has three processes:</p>
+
+<ol>
+<li>
+<p><b>sampling</b>: process of measuring the amplitude of a continuous-time signal at discrete instants. the analog signal is constantly changing, because the voltage never stands still, so in this process the ADC uses a switch and capacitor to freeze the voltage for a split second; this is called a sample. if our sample follows CD quality, our ADC would look at the sample 44100 times a second. (the absolute limit of human hearing is from 20Hz to 20KHz, so audio CDs use a sampling rate of 44.1 kHz (2 × 20 kHz = 40 kHz, leaving a small safety margin)), which introduces us to a mathematical theorem:</p>
+
+<blockquote class="quote">
+<p><b>The Nyquist-Shannon Theorem</b></p>
+<p>To accurately capture a continuous wave without distorting it (an effect called <i>aliasing</i>), you must sample at a frequency f<sub>s</sub> that is at least <b>twice</b> the highest frequency component f<sub>max</sub> contained within the incoming analog wave.</p>
+<p>f<sub>s</sub> ≥ 2 · f<sub>max</sub></p>
+</blockquote>
+</li>
+
+<li>
+<p><b>quantization</b>: it's kind of a digital ruler. here a term called bit depth plays a crucial role. the ADC will have different variants such as 16-bit ADC, 24-bit ADC, which can be:</p>
+<pre><code>2^16 = 65,536 levels
+2^24 = 16,777,216 levels</code></pre>
+<p>when the ADC measures the frozen volt, it rounds it to the absolute nearest marking on its ruler. you can see the graphical representation below:</p>
+
+<figure>
+<img src="images/quantization.png" alt="Quantization: continuous analog signal, sampling, rounding to discrete levels, and digital output, plus a 16-bit vs 24-bit bit-depth comparison" loading="lazy" decoding="async">
+</figure>
+
+<p>if it does not make sense, let me give another example: assume you have some readings such as 10.3333 mm (millimeter); you will round this one to 10 mm. the same scenario happens here but with tiny voltages. but you would have a doubt: if we round up those tiny voltages here, there will be some mathematical error left out what about it? this leftover rounding measurement is called quantization noise. but when you use an ADC with a higher level this noise becomes so small that normal humans won't notice the tiny left-out parts. so i think you also understand the term bit depth, which is nothing but how many different voltage levels the ADC can distinguish when it measures the signal. so the equation goes like: the higher the bit depth, the more precise the measurement.</p>
+</li>
+
+<li>
+<p><b>encoding</b>: in this process we give a binary name to the converted markings from quantization. for example, let's assume a simple 4-bit ADC which has only (2<sup>4</sup> = 16) markings. the process looks like this:</p>
+<pre><code>- step 0  : 0000 (lowest voltage)
+- step 1  : 0001
+- ...
+- step 7  : 0111 (mid voltage)
+- ...
+- step 15 : 1111 (highest voltage)</code></pre>
+<p>If the analog wave passes by and the ADC captures a snapshot that rounds perfectly to step 7, the ADC produces the electrical state: 0 1 1 1.</p>
+<p>by repeating this 44100 times per second, the ADC produces a continuous stream of binary words. finally we have converted analog waves into digital ones. also, as we can see, the PCM method is a very complex one, so there is another and simpler one called data modulation.</p>
+</li>
+</ol>
+
+<p>so till here you understood how an analog sound signal travels from a microphone to a speaker by converting the analog signal to digital ones. but what if i already have the stored digital data of the already collected sound and i need to reproduce it in analog sound again?</p>
+
+<h2>Introduction to DAC</h2>
+
+<p>the inverted image of ADC is DAC, which is digital to analog converter. you already read about the ADC, so a small definition is enough to understand it: if we need to reconstruct the stored digital data of a sound into analog sound, we use this device, DAC.</p>
+
+<p>as the letters are jumbled, the device also works in the reverse order of ADC. so now assume we have the stored data of a sound; in order to convert that back into analog waves, the process looks like this:</p>
+
+<p>During playback, a DAC reads those numbers sequentially and converts each into a corresponding voltage level. By outputting these voltage levels rapidly and continuously, the DAC reconstructs a close approximation of the original analog waveform. This reconstructed signal is then passed to an amplifier, which amplifies it before driving speakers or headphones.</p>
+
+<p>again the signal chain looks exactly like this:</p>
+
+<ul>
+<li>Digital source (phone, computer, streaming device) which outputs binary audio data</li>
+<li>DAC reads the data and outputs an analog voltage signal</li>
+<li>amplifier increases the signal to a level that can drive speakers or headphones</li>
+<li>Speakers or headphones convert the electrical signal into physical sound waves</li>
+</ul>
+
+<p>as simple as that.</p>
+
+<h2>What If I Already Have the Number With Me?</h2>
+
+<p>so far we covered how sound moves through an ADC, turning analog waves into digital, and how a DAC reconstructs it. but what if i already have the message (in binary) with me? what sound do i need to make so the receiver recovers the intended message?</p>
+
+<p>you may think that is what a DAC does, right? but there are two different jobs, and a DAC only does one of them. deciding what sound to make is what software does; turning those samples into sound is what the DAC does. so let's not mix them.</p>
+
+<p>so let's assume that i wrote a message <code>Hi</code>, which in ASCII is 72 and 105, which are the bytes <code>01001000 01101001</code> that is 16 bits to send. now you could easily say that if we represent 1 as loud sound and 0 as silence we can establish communication, but we can't; a lot of factors affect it, such as:</p>
+
+<ul>
+<li>if you step back a few meters from the receiver, the sound gets weaker and the receiver may take it as 0 (zero) instead of 1.</li>
+<li>the room echoes make the beeps sound even after you stop, so the sound hanging in the air causes the receiver to take it as 1.</li>
+<li>background noise fills the silence, so you can't just assume no noise means no signal and it is 0 (zero).</li>
+</ul>
+
+<p>so here we introduce <b>FSK (frequency shift keying) modulation</b>.</p>
+
+<p>in the previous section we mentioned another type of modulation, PCM, which quantizes and samples analog signals into digital ones. FSK is a digital modulation technique in which the frequency of the carrier signal (a stable, continuous waveform, usually a sine wave; it does not carry any info by itself but is modified to transfer data) varies according to the digital data. the process of modulation is combining the original wave, which contains the data, with this carrier signal wave. it has many categories, depending on which property of the original wave we vary to produce the final wave.</p>
+
+<figure>
+<img src="images/modulation-types.png" alt="Anatomy of a wave: crest, trough, amplitude and wavelength" loading="lazy" decoding="async">
+</figure>
+
+<p>as we can see, a wave has its own different components, and the modulation of the wave varies according to these components.</p>
+
+<pre class="diagram"><code>                         MODULATION
+                              │
+             ┌────────────────┴────────────────┐
+             │                                 │
+        ANALOG                              DIGITAL
+             │                                 │
+     ┌───────┼───────┐              ┌──────────┼──────────┐
+     │       │       │              │          │          │
+     AM     FM      PM             ASK        FSK        PSK
+     │       │       │              │          │          │
+     │       │       │              │          │     ┌────┼────┐
+     │       │       │              │          │     │    │    │
+    DSB      │       │              │        BFSK   BPSK QPSK 8-PSK
+    SSB      │       │              │
+    VSB      │       │              │
+             │       │              │
+             └───────┴──────────────┴───────────────┐
+                                                    │
+                                                   QAM
+                                                    │
+                                      ┌─────────────┼─────────────┐
+                                      │             │             │
+                                    16-QAM        64-QAM       256-QAM</code></pre>
+
+<p>this is how modulation is divided into its types. every other modulation uses the other components of the wave, like amplitude modulation (AM), which varies with the amplitude of the wave, and phase modulation (PM), which varies with the phase of the wave.</p>
+
+<p>and here we are talking about FSK (frequency shift keying) modulation, which, as we said, varies with the frequency of the wave. the frequency of a wave is measured by how many waves pass an imaginary line per second.</p>
+
+<figure>
+<img src="images/low-vs-high-frequency.png" alt="High-frequency wave with short wavelength compared to a low-frequency wave with long wavelength" loading="lazy" decoding="async">
+</figure>
+
+<p>in this image you can see the difference between a low-frequency wave and a high-frequency wave. and in FSK modulation the wave turns into something like this (take a look at the image below). as we can see, it is changing on the basis of the frequency of the wave.</p>
+
+<figure>
+<img src="images/fsk-wave.png" alt="FSK waveform where 1 and 0 are represented by two different frequencies" loading="lazy" decoding="async">
+</figure>
+
+<p>in simple words, here we give the bit 1 one pitch and the bit 0 another pitch. for example, 1 represents 2000Hz and 0 (zero) represents 1000Hz, each tone lasting around 10ms.</p>
+
+<p>in math we can represent each bit as:</p>
+
+<p><i>s</i>(<i>t</i>) = <i>A</i> · cos(2π<i>f</i><sub>1</sub><i>t</i>) &nbsp;&nbsp; for Binary 1</p>
+
+<p><i>s</i>(<i>t</i>) = <i>A</i> · cos(2π<i>f</i><sub>2</sub><i>t</i>) &nbsp;&nbsp; for Binary 0</p>
+
+<p>here:</p>
+
+<ul>
+<li>f1: frequency used to represent the binary 1</li>
+<li>f2: frequency used to represent the binary 0</li>
+<li>t: time; it shows how long the signal has been running</li>
+<li>A: amplitude of the signal</li>
+</ul>
+
+<p>so far we understood how FSK works. now let's go through how the receiver laptop handles this modulated carrier wave.</p>
+
+<h2>The Receiving Laptop: Demodulation</h2>
+
+<p>demodulation is the process of extracting the intended info from the modulated carrier wave, and it is done with the help of a demodulator. a demodulator recovers the original message signal from a carrier wave by looking at whichever property (amplitude, frequency or phase) was varied.</p>
+
+<p>one thing to remember is that the demodulation process always needs to match the modulation process. for example, if the sender used FSK modulation, the receiver should use FSK demodulation.</p>
+
+<p>and every modulation has its own matching demodulation. example:</p>
+
+<ul>
+<li>ASK (amplitude shift keying) needs amplitude demodulation</li>
+<li>PSK (phase shift keying) needs phase demodulation</li>
+<li>FSK (frequency shift keying) needs frequency demodulation</li>
+</ul>
+
+<p>now here we are using FSK, and our job is to find out which frequency is present in each tone. so how do we find out the frequency? actually there are many ways, for example:</p>
+
+<ul>
+<li>frequency discriminator / PLL: keeping track of the frequency constantly, like in FM radio</li>
+<li>zero-crossing counter: a device, circuit, or algorithm that counts the number of times a waveform transitions across the zero-amplitude (or zero-voltage) reference line</li>
+</ul>
+
+<p>but here we have an advantage: FSK has only two possible waves, 1000Hz and 2000Hz. so we don't need to measure frequency here. instead we ask:</p>
+
+<blockquote class="quote">
+<p>"is this window more like 1000Hz or 2000Hz?"</p>
+</blockquote>
+
+<p>this is called non-coherent FSK detection, and this is what we are going to use now.</p>
+
+<p>let's go through it step by step:</p>
+
+<h3>Step 1: Cutting Into Windows</h3>
+
+<p>in the modulation we mentioned that each bit lasts 10ms. so at 44100 samples per second:</p>
+
+<pre><code>0.010 (10ms) × 44100 = 441 samples per bit</code></pre>
+
+<p>the receiver cuts the samples into chunks of 441. why we used exactly 44100 is mentioned in the Nyquist sampling theorem. so each chunk becomes 1 bit. (here comes a question: how do we define the first chunk? how do we know that? we will justify that in the next section.)</p>
+
+<h3>Step 2: Multiplying and Adding</h3>
+
+<p>let's take one window (one bit) and multiply it, sample by sample, with a reference wave at 2000Hz, then add everything up.</p>
+
+<ul>
+<li>if the received wave is 2000Hz, the products add up to a large value</li>
+<li>if the received wave is 1000Hz, the waves drift out of step and the products cancel; the sum is near zero</li>
+</ul>
+
+<figure>
+<img src="images/correlation.png" alt="Two sine waves with different amplitudes and phases, and their sum" loading="lazy" decoding="async">
+</figure>
+
+<p>but there is a catch: sound travels through air, right? so the waves arrive with an unknown shift. if a wave arrives a fraction of a cycle late, our reference and the wave are out of step and the sum becomes zero even though the frequency is correct. the fix here is to use two reference waves at the same frequency, a cos and a sin. one of them always catches the signal. we square both sums and add them:</p>
+
+<pre><code>I = sum ( x[n] · cos(2π f n / fs) )
+Q = sum ( x[n] · sin(2π f n / fs) )
+energy(f) = I^2 + Q^2</code></pre>
+
+<p>these numbers don't care about the phase, so it works no matter when the wave arrives. this is what makes it non-coherent detection.</p>
+
+<h3>Step 3: Deciding the Bit</h3>
+
+<p>so far, for every window we get two numbers: energy at 1000Hz and energy at 2000Hz. the bigger one always wins:</p>
+
+<pre><code>bit = 1 if energy(2000Hz) &gt; energy(1000Hz), else 0 (zero)</code></pre>
+
+<p>here you can notice we never compare against a fixed level. if you move the laptop back and forth, the sound gets quieter or louder depending on the distance, but both energies shrink together and the winner stays the same. this solves the "weak sounds like 0" problem from the ON/OFF section.</p>
+
+<h3>Step 4: FFT or Goertzel, Which One Will Suit?</h3>
+
+<p>the sum we got here is one bin of the Fourier transform: the strength of one frequency inside the window. there are two common ways to get it.</p>
+
+<ul>
+<li>FFT (fast Fourier transform) calculates the strength of every frequency at once. useful when you don't know what you are looking for, wasteful when you only need two.</li>
+<li>the Goertzel algorithm computes only the frequencies you ask for, using a cheap repeating formula. for our case it's built for this job, and this is how DTMF telephones detected which key you pressed.</li>
+</ul>
+
+<p>both give the same number for the frequency you care about.</p>
+
+<h3>Step 5: Bits Back to Text</h3>
+
+<p>here the receiver groups these bits into bytes: <code>01001000 01101001</code> becomes 72 and 105, and in ASCII gives the word <code>Hi</code>. the whole chain works in reverse of the sender.</p>
+
+<h2>Synchronization, Framing and Error Detection</h2>
+
+<p>so far the receiver cuts windows starting from sample 0, right? but the message can begin at any random moment. if we are off by even 5 ms, every window contains half of one bit and half of the next, and the output will be garbage. this is the question i left open earlier: how does the receiver know where the first chunk starts? three tools solve it:</p>
+
+<h3>1. A Preamble to Find the Start</h3>
+
+<p>before the data, the sender plays a short chirp: a tone that sweeps smoothly from low to high pitch (like 700Hz to 2300Hz in a quarter second). the receiver slides a copy of that chirp along the recording and measures how well they match at each position. a chirp matches itself at only one position, so the score has one sharp peak, and that peak is exactly where the message begins. voices or fans or echoes don't look like a chirp, so they barely disturb it.</p>
+
+<figure>
+<img src="images/chirp.png" alt="Cross-correlation of a chirp against a recording, showing a single sharp peak" loading="lazy" decoding="async">
+</figure>
+
+<h3>2. Framing, So It Knows Where the Message Will End</h3>
+
+<pre><code>[ chirp ] [ length: 1 byte ] [ message bytes ] [ CRC: 2 bytes ]</code></pre>
+
+<p>the length byte tells the receiver how many bytes to read. after that it stops listening instead of decoding silence as data; that is framing.</p>
+
+<h3>3. A CRC, So It Knows If the Message Is Right</h3>
+
+<p>CRC stands for cyclic redundancy check. it treats the message bytes as one whole huge number, divides it by a fixed number, and keeps the remainder. the sender attaches this 2-byte remainder at the end. the receiver repeats the division. if its remainder differs, at least one bit flipped somewhere in the air, and the message is thrown away. a 16-bit CRC catches every burst of errors up to 16 bits long and nearly all other corruption.</p>
+
+<p>a CRC can detect errors but cannot fix them. the fix is retransmission: the receiver sends back a short ACK (acknowledged) message when the CRC passes, and the sender repeats the message if no ACK arrives. since the receiver now needs to talk back, the second laptop uses the same speaker and mic trick in the other direction.</p>
+
+<p>two other options for fixing errors without a resend are forward error correction codes such as Hamming and Reed-Solomon. they add extra bits so the receiver can repair a few flipped bits on its own. they cost speed, because you send extra bits per message.</p>
+
+<h2>Let's Put It Together Now</h2>
+
+<p>here is the whole journey in short.</p>
+
+<h3>Laptop A (Sender)</h3>
+
+<ol>
+<li>text <code>Hi</code> becomes the bytes 72 and 105.</li>
+<li>wrap them in a frame: length (2), the two bytes and the CRC.</li>
+<li>turn every bit into 10ms of tone: 1000Hz for 0 and 2000Hz for 1.</li>
+<li>put the chirp in front.</li>
+<li>software produces 44100 numbers per second, the DAC turns those into voltage, the amplifier boosts them, and the speaker pushes the air.</li>
+</ol>
+
+<h3>Laptop B (Receiver)</h3>
+
+<ol>
+<li>the mic turns air pressure into small voltages, the preamp boosts it, and the ADC samples it 44100 times per second.</li>
+<li>correlate with the chirp to find the exact start.</li>
+<li>cut the rest into 441-sample windows.</li>
+<li>for each window, compare energy at 2000Hz and 1000Hz (cos and sin together) to decide the bit.</li>
+<li>group bits into bytes, check the CRC, and if it passes, show the message <code>Hi</code>.</li>
+</ol>
+
+<h2>Some Limitations and Conclusion</h2>
+
+<ul>
+<li>speed: 10ms per bit is 100 bits per second, about 12 characters per second. a long tweet takes half a minute. shorter bits are way faster, but the tones get harder to tell apart.</li>
+<li>range and noise: this works across a table, not across a room, i assume. fans, voices and keyboard clicks add energy at your two frequencies and can flip a decision.</li>
+<li>echoes: the room echo of one bit lands inside the next bit's window. slowing down gives echoes time to die out before the next bit.</li>
+<li>hardware: laptop speakers and mics are actually weak at low and very high frequencies, which is why we stay around 1-2kHz, where they are strongest.</li>
+<li>error handling: only with the help of a CRC can we detect errors, but we can't fix them.</li>
+</ul>
+
+<h2>Closing Thought</h2>
+
+<p>nothing in this whole chain is specific to sound. if you replace the speaker with an LED and the mic with a light sensor, the same idea works with light. replace them with antennas and you get radio. that simple it is. in every case you encode bits into a property of a wave, the other side measures that property, and a checksum tells you whether you got it right. that single idea sits underneath wifi, bluetooth and even your phone data as well.</p>
+
+</details>
+
+</article>
+
+<hr>
+<footer>
+<p><a href="index.html">Back to home</a></p>
+</footer>
+</main>
+<script src="script.js?v=2" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
+<script>
+(function () {
+  if (typeof Lenis === 'undefined') return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var lenis = new Lenis({ smoothWheel: true });
+  function raf(time) {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>
