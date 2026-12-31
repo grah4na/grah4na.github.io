@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>The Style of Deception (Static) — Grahana</title>
+<meta name="description" content="A web CTF writeup: a dark card, a 5×4 grid of boxes, a bait flag in the DOM, and a broken CSS @import hiding the real flag in theme.css." />
+<link rel="icon" type="image/jpeg" href="favicon.jpg" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+<main class="post">
+<p><a href="index.html">Home</a> · <a href="writeups.html">Writeups</a></p>
+<nav>
+<a href="about.html">about</a>
+<a href="projects.html">projects</a>
+<a href="wins.html">milestones</a>
+<a href="blog.html">blog</a>
+<a href="writeups.html">writeups</a>
+<a href="contact.html">findme</a>
+</nav>
+<hr>
+
+<article>
+<h1>The Style of Deception <span class="muted">(Static)</span></h1>
+<p class="label">Web challenge · CSS · December 2026</p>
+
+<h2>uh huh? <span class="muted">(web challenge)</span></h2>
+
+<p>i got 4 files here: <code>index.html</code>, <code>reset.css</code>, <code>style.css</code>, and <code>theme.css</code>.</p>
+
+<p>first i just opened <code>index.html</code>, which renders a dark card with a 5×4 grid of boxes and the line “everything you need is loaded.” (below image)</p>
+
+<figure>
+<img src="images/writeup-deception-grid.png" alt="The challenge page: a dark card titled 'Everything you need is loaded.' above a 5-column by 4-row grid of empty rounded boxes" loading="lazy" decoding="async">
+</figure>
+
+<p>normally i check the devtools toolbar, and saw a flag <code>THEM?!CTF{7RY_H4RD3R_BRUH}</code>, which was obviously bait , as you can see in the pic below.</p>
+
+<figure>
+<img src="images/writeup-deception-devtools.png" alt="Chrome DevTools Elements panel showing a hidden div with the bait flag THEM?!CTF{7RY_H4RD3R_BRUH} next to the card markup" loading="lazy" decoding="async">
+</figure>
+
+<h2>why the <code>theme.css</code> wasn't loading</h2>
+
+<p>while checking that fake flag i noticed that the <code>theme.css</code> file wasn't loading at all. i immediately got suspicious; i knew the flag had to be in that file or around it.</p>
+
+<p>i checked <code>style.css</code>, and it makes it so clear:</p>
+
+<pre><code>body {
+    ...
+}
+
+.grid div {
+    ...
+}
+
+@import url("theme.css");</code></pre>
+
+<p>In CSS, <code>@import</code> has to go at the top of the stylesheet, before any actual style rules (which is a basic CSS rule). Because it's sitting halfway down the file, the browser just ignores it silently and never loads <code>theme.css</code>.</p>
+
+<p>i did a few experiments with both <code>reset.css</code> and <code>style.css</code>, and threw in a bit of noise with <code>.grid div:nth-child(3n)::after { content: "Y"; }</code> and <code>.grid div:nth-child(2n)::after { content: "X"; }</code>, while hiding all the pseudo-elements anyway with <code>opacity: 0; font-size: 0;</code>. Even if you fixed the <code>@import</code> by moving it to line 1, the <code>content: "X"</code> rule in <code>style.css</code> comes after it with the same specificity and would still overwrite half of the characters from <code>theme.css</code>.</p>
+
+<h2>Reading <code>theme.css</code></h2>
+
+<p>opening <code>theme.css</code> directly shows the actual payload stuck into CSS variables as hex escape sequences:</p>
+
+<pre><code>:root {
+--c1: "\54"; --c2: "\48"; --c3: "\45"; --c4: "\4d";
+--c5: "\3f"; --c6: "\21"; --c7: "\43"; --c8: "\54";
+--c9: "\46"; --c10: "\7b"; --c11: "\43"; --c12: "\53";
+--c13: "\53"; --c14: "\5f"; --c15: "\4d"; --c16: "\34";
+--c17: "\47"; --c18: "\31"; --c19: "\43"; --c20: "\7d";
+}</code></pre>
+
+<p>The rules below <code>:root</code> assign them to <code>.grid div:nth-child(...)</code> in a shuffled order, but if you match those against the <code>data-i</code> attributes in <code>index.html</code>, they line up 1:1 (child 1 has <code>data-i="13"</code> and gets <code>--c13</code>, child 6 has <code>data-i="1"</code> and gets <code>--c1</code>, and so on). So sorting by <code>data-i</code> just gives <code>--c1</code> through <code>--c20</code> right back in order.</p>
+
+<p>i decoded the hex bytes with the help of <a href="https://cryptii.com/pipes/hex-decoder/" target="_blank" rel="noopener">cryptii's hex decoder</a>:</p>
+
+<figure>
+<img src="images/writeup-deception-decoder.png" alt="cryptii hex decoder converting the hex bytes 54 48 45 4d 3f 21 43 54 46 7b through 43 7d into the text THEM?!CTF{CSS_M4G1C}" loading="lazy" decoding="async">
+</figure>
+
+<p>Output:</p>
+
+<pre><code>THEM?!CTF{CSS_M4G1C}</code></pre>
+
+<p>thats all, it was easy.</p>
+
+<p><a href="writeups.html">← all writeups</a></p>
+</article>
+
+<hr>
+<footer>
+<p>© <span id="year">2026</span> Nandan Kumar C • <a href="index.html">Back to home</a></p>
+</footer>
+</main>
+<script src="script.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
+<script>
+(function () {
+  if (typeof Lenis === 'undefined') return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var lenis = new Lenis({ smoothWheel: true });
+  function raf(time) {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>
