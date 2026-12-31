@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>sand art — Grahana</title>
+<meta name="description" content="OSINT CTF writeup: finding the exact coordinates of a sand art photo using reverse image search and Google Maps." />
+<link rel="icon" type="image/jpeg" href="favicon.jpg" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+<main class="post">
+<p><a href="index.html">Home</a> · <a href="writeups.html">Writeups</a></p>
+<nav>
+<a href="about.html">about</a>
+<a href="projects.html">projects</a>
+<a href="wins.html">milestones</a>
+<a href="blog.html">blog</a>
+<a href="writeups.html">writeups</a>
+<a href="contact.html">findme</a>
+</nav>
+<hr>
+
+<article>
+<h1>sand art</h1>
+<p class="label">OSINT challenge</p>
+
+<p>objective :</p>
+
+<p>Find the coords of the place where this photo was taken. Limit to 4 places.</p>
+
+<p>Flag format: <code>THEM?!CTF{xx.xxxx, yy.yyyy}</code></p>
+
+
+<p>what i did :</p>
+
+<figure>
+<img src="images/writeup-sandart-photo.webp" alt="The sand art challenge photo" loading="lazy" decoding="async">
+</figure>
+
+
+<p>i need to find the exact coordinate where this photo was taken.</p>
+
+<p>commonly i put this photo into google image search , which gave me below result</p>
+
+<figure>
+<img src="images/writeup-sandart-search.png" alt="Google image search results for the sand art photo" loading="lazy" decoding="async">
+</figure>
+
+
+<p>the marked image kinda looks similar so i went through that page.</p>
+
+<figure>
+<img src="images/writeup-sandart-artists.png" alt="Page showing the sand art was made by 8 artists at an event" loading="lazy" decoding="async">
+</figure>
+
+<p>here i can see its a art from 8 artist , mostly kind of event for the sand artists which also tells that it must happened near a beach since most sand art conduct there.  and i scroll above and saw where this event was hosted .</p>
+
+<figure>
+<img src="images/writeup-sandart-location.png" alt="Event location showing Kalmarsundsbadet" loading="lazy" decoding="async">
+</figure>
+
+<p>which let me to this place <code>kalmarsundsbadet</code> located in sweden , so i tried to find the location in google map</p>
+
+<figure>
+<img src="images/writeup-sandart-map1.png" alt="Google Maps view of Kalmarsundsbadet in Sweden" loading="lazy" decoding="async">
+</figure>
+
+
+
+<figure>
+<img src="images/writeup-sandart-map2.png" alt="Closer map view near the shore and crossroad at Kalmarsundsbadet" loading="lazy" decoding="async">
+</figure>
+
+
+<p>if you see the both above image precisely , there is possiblity that this pic took near the shore , maybe the at the cross road . so i tried my luck , click the exact road that crossed and took the coordinates ; <code>56.65485597222084, 16.349863944824545</code></p>
+
+<figure>
+<img src="images/writeup-sandart-coords.png" alt="Google Maps showing the selected coordinates near the crossroad by the shore" loading="lazy" decoding="async">
+</figure>
+
+
+<p>trimmed coords to exact flag format and finally found the exact coords. </p>
+
+<p><a href="writeups.html">← all writeups</a></p>
+</article>
+
+<hr>
+<footer>
+<p>© <span id="year">2026</span> Nandan Kumar C • <a href="index.html">Back to home</a></p>
+</footer>
+</main>
+<script src="script.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
+<script>
+(function () {
+  if (typeof Lenis === 'undefined') return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var lenis = new Lenis({ smoothWheel: true });
+  function raf(time) {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>
